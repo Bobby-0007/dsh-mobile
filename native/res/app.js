@@ -14,6 +14,136 @@
   var sid = null;
   var busy = false;
 
+  /* ---------- conversations ---------- */
+  var CONV_KEY = 'convs_v1', CUR_KEY = 'cur_conv', convs = [], cur = null;
+
+  function fmtTime(ts) {
+    var d = new Date(ts || Date.now());
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function saveConvs() {
+    try {
+      var slim = convs.slice(0, 40).map(function (c) {
+        return { id: c.id, title: c.title, at: c.at, msgs: (c.msgs || []).slice(-120) };
+      });
+      N('defaults.set', { key: CONV_KEY, value: slim });
+      N('defaults.set', { key: CUR_KEY, value: cur ? cur.id : '' });
+    } catch (e) {}
+  }
+  function openDrawer() { $('#drawer').classList.add('open'); $('#scrim').classList.add('show'); }
+  function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('show'); }
+
+  function paintDrawer() {
+    var box = $('#convList');
+    box.innerHTML = '';
+    convs.forEach(function (c) {
+      var row = document.createElement('div');
+      row.className = 'conv-item' + (cur && c.id === cur.id ? ' active' : '');
+      var main = document.createElement('div');
+      main.className = 'conv-main';
+      var nm = document.createElement('div');
+      nm.className = 'conv-name';
+      nm.textContent = c.title || '新对话';
+      var tm = document.createElement('div');
+      tm.className = 'conv-time';
+      tm.textContent = (c.msgs ? c.msgs.length : 0) + ' 条 · ' + fmtTime(c.at);
+      main.appendChild(nm); main.appendChild(tm);
+      var del = document.createElement('button');
+      del.className = 'conv-del';
+      del.textContent = '✕';
+      del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        convs = convs.filter(function (x) { return x.id !== c.id; });
+        if (!convs.length) convs.push({ id: 'c' + Date.now(), title: '新对话', msgs: [], at: Date.now() });
+        if (!cur || cur.id === c.id) { cur = convs[0]; paintConv(); }
+        paintDrawer(); saveConvs();
+      });
+      row.appendChild(main); row.appendChild(del);
+      row.addEventListener('click', function () {
+        if (cur && cur.id === c.id) { closeDrawer(); return; }
+        cur = c; paintConv(); paintDrawer(); saveConvs(); closeDrawer();
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function paintConv() {
+    var box = $('#msgs');
+    Array.prototype.slice.call(box.querySelectorAll('.msg')).forEach(function (n) { n.remove(); });
+    var em = $('#empty');
+    if (em) em.style.display = (cur && cur.msgs && cur.msgs.length) ? 'none' : '';
+    (cur ? cur.msgs : []).forEach(function (m) { addMsgDom(m.r, m.t); });
+    scrollBottom();
+  }
+
+  async function loadConvs() {
+    try {
+      var v = await N('defaults.get', { key: CONV_KEY });
+      if (Array.isArray(v) && v.length) convs = v;
+    } catch (e) {}
+    if (!convs.length) convs = [{ id: 'c' + Date.now(), title: '新对话', msgs: [], at: Date.now() }];
+    var cid = null;
+    try { cid = await N('defaults.get', { key: CUR_KEY }); } catch (e) {}
+    cur = convs.filter(function (c) { return c.id === cid; })[0] || convs[0];
+    paintDrawer();
+    paintConv();
+  }
+
+  function newConv() {
+    if (convs.length && cur && !cur.msgs.length) { closeDrawer(); return; }
+    cur = { id: 'c' + Date.now(), title: '新对话', msgs: [], at: Date.now() };
+    convs.unshift(cur);
+    paintDrawer(); paintConv(); saveConvs(); closeDrawer();
+  }
+
+  /* ---------- attachments ---------- */
+  var atts = [];
+  function paintAtts() {
+    var row = $('#attachRow');
+    row.innerHTML = '';
+    atts.forEach(function (a, idx) {
+      var c = document.createElement('div');
+      c.className = 'attach-chip';
+      var nm = document.createElement('span');
+      nm.className = 'nm'; nm.textContent = a.name;
+      var sz = document.createElement('span');
+      sz.className = 'sz'; sz.textContent = Math.max(1, Math.round((a.size || 0) / 1024)) + 'K';
+      var x = document.createElement('button');
+      x.className = 'attach-x'; x.textContent = '×';
+      x.addEventListener('click', function () { atts.splice(idx, 1); paintAtts(); });
+      c.appendChild(nm); c.appendChild(sz); c.appendChild(x);
+      row.appendChild(c);
+    });
+  }
+  async function pickFile() {
+    try {
+      var r = await N('pick', {});
+      if (!r || !r.name) return;
+      if (!r.b64) { toast('文件过大，只支持 3MB 以内'); return; }
+      atts.push({ name: r.name, size: r.size || 0, b64: r.b64 });
+      paintAtts();
+    } catch (e) { /* 用户取消 */ }
+  }
+  function b64ToText(b64) {
+    try {
+      var bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(u8);
+    } catch (e) { return ''; }
+  }
+  function goalWithAtts(t) {
+    if (!atts.length) return t;
+    var parts = atts.map(function (a) {
+      var txt = '';
+      if (/\.(txt|md|json|csv|log|js|ts|html|css|py|xml|yml|yaml|ini|conf|sh)$/i.test(a.name)) {
+        txt = b64ToText(a.b64).slice(0, 6000);
+      }
+      return '【附件 ' + a.name + ' · ' + Math.max(1, Math.round((a.size || 0) / 1024)) + 'K】' + (txt ? ('\n' + txt) : '');
+    });
+    return t + '\n\n' + parts.join('\n\n');
+  }
+
   /* ---------- config ---------- */
   async function loadCfg() {
     try {
@@ -67,8 +197,7 @@
   function toast(t) { glow(t); clearTimeout(glowTimer); glowTimer = setTimeout(unglow, 1400); }
 
   /* ---------- chat ui ---------- */
-  function addMsg(role, text) {
-    var em = $('#empty'); if (em) em.style.display = 'none';
+  function addMsgDom(role, text) {
     var d = document.createElement('div');
     d.className = 'msg ' + role;
     var b = document.createElement('div');
@@ -76,6 +205,20 @@
     b.textContent = text;
     d.appendChild(b);
     $('#msgs').appendChild(d);
+    return d;
+  }
+  function addMsg(role, text) {
+    var em = $('#empty'); if (em) em.style.display = 'none';
+    if (cur) {
+      cur.msgs.push({ r: role, t: text });
+      cur.at = Date.now();
+      if (role === 'user' && cur.msgs.filter(function (m) { return m.r === 'user'; }).length === 1) {
+        cur.title = text.slice(0, 24).replace(/\s+/g, ' ');
+        paintDrawer();
+      }
+      saveConvs();
+    }
+    var d = addMsgDom(role, text);
     scrollBottom();
     return d;
   }
@@ -278,11 +421,11 @@
   }
 
   /* ---------- agent loop ---------- */
-  async function runTask(goal) {
+  async function runTask(goal, shown) {
     if (busy) return;
     busy = true;
     $('#send').disabled = true;
-    addMsg('user', goal);
+    addMsg('user', shown || goal);
 
     var trace = document.createElement('div');
     trace.className = 'msg assistant';
@@ -352,12 +495,20 @@
   /* ---------- composer ---------- */
   function submit() {
     var t = $('#input').value.trim();
-    if (!t || busy) return;
+    if ((!t && !atts.length) || busy) return;
     $('#input').value = '';
     $('#input').style.height = 'auto';
-    runTask(t);
+    var shown = t + (atts.length ? '  📎' + atts.map(function (a) { return a.name; }).join('、') : '');
+    if (!t) shown = '附件：' + atts.map(function (a) { return a.name; }).join('、');
+    var goal = goalWithAtts(t || '看看这些附件');
+    atts = []; paintAtts();
+    runTask(goal, shown);
   }
   $('#send').addEventListener('click', submit);
+  $('#plus').addEventListener('click', pickFile);
+  $('#btnMenu').addEventListener('click', openDrawer);
+  $('#scrim').addEventListener('click', closeDrawer);
+  $('#newConv').addEventListener('click', newConv);
   $('#input').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
   });
@@ -407,6 +558,7 @@
   /* ---------- boot ---------- */
   (async function boot() {
     await loadCfg();
+    await loadConvs();
     try {
       var inf = await N('info', {});
       $('#devInfo').textContent = (inf.name || '') + ' · ' + (inf.model || '') + '\n' + (inf.system || '') + '\n' + (inf.docs || '');
