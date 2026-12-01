@@ -439,13 +439,33 @@
       url: cfg.base.replace(/\/$/, '') + '/chat/completions',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
-      body: JSON.stringify({ model: cfg.model, messages: messages, temperature: 0.2, max_tokens: 900 }),
-      timeout: 120
+      body: JSON.stringify({
+        model: cfg.model, messages: messages, temperature: 0.2, max_tokens: 1200,
+        reasoning_effort: 'high'
+      }),
+      timeout: 150
     }, 4);
     if (r.status >= 400) throw new Error('模型 ' + r.status + ' ' + (r.text || '').slice(0, 200));
     var j = JSON.parse(r.text);
-    var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    return (c || '').trim();
+    var msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
+    return { text: (msg.content || '').trim(), reasoning: (msg.reasoning_content || msg.reasoning || '').trim() };
+  }
+
+  /* ---------- 可展开的思考过程 ---------- */
+  function addThink(parent, step, reasoning, says) {
+    var d = document.createElement('details');
+    d.className = 'think';
+    var s = document.createElement('summary');
+    var head = '第 ' + step + ' 步 · 思考';
+    var peek = (reasoning || says || '').replace(/\s+/g, ' ').slice(0, 26);
+    s.textContent = head + (peek ? '  ' + peek + (peek.length >= 26 ? '…' : '') : '');
+    d.appendChild(s);
+    var body = document.createElement('div');
+    body.className = 'tb';
+    body.textContent = reasoning || '（这一次模型没有输出思考内容）';
+    d.appendChild(body);
+    parent.appendChild(d);
+    return d;
   }
 
   function pickJson(s) {
@@ -555,13 +575,17 @@
         });
 
         glow('第 ' + i + ' 步 · 思考');
-        var out = await llm(messages);
+        var res = await llm(messages);
+        var out = res.text;
+        var thinkBox = addThink(steps, i, res.reasoning, out);
+        scrollBottom();
         messages.push({ role: 'assistant', content: out });
         var act = pickJson(out);
         if (!act) {
           var t = (out || '').trim();
           nudges++;
           if (nudges <= 2) {
+            thinkBox.open = false;
             steps.innerHTML += '<div>' + i + '. 说了一句话，催它动手</div>';
             messages.push({
               role: 'user',
