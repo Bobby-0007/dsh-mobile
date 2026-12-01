@@ -440,15 +440,15 @@
       if (effort) o.reasoning_effort = effort;
       return JSON.stringify(o);
     };
-    var r = null, plan = ['high','high','']; 
+    var r = null, plan = ['high','']; 
     for (var t = 0; t < plan.length; t++) {
       r = await httpRetry({
         url: cfg.base.replace(/\/$/, '') + '/chat/completions',
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
         body: mk(plan[t]),
-        timeout: 150
-      }, 2);
+        timeout: 80
+      }, 1);
       if (r.status < 500) break;
       await new Promise(function(z){ setTimeout(z, 1500 * (t + 1)); });
     }
