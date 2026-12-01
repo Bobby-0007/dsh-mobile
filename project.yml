@@ -1,0 +1,33 @@
+name: DSHMobile
+options:
+  bundleIdPrefix: com.yg
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    SWIFT_VERSION: "5.9"
+    GENERATE_INFOPLIST_FILE: "YES"
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  DSHMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yg.dshmobile
+        PRODUCT_NAME: DSH
+        INFOPLIST_KEY_CFBundleDisplayName: DSH
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        INFOPLIST_KEY_UIBackgroundModes: audio
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "需要访问本机的 WebDriverAgent 来控制屏幕"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait"
+        TARGETED_DEVICE_FAMILY: "1,2"
