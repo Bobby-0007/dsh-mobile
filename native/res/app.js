@@ -270,11 +270,20 @@
 
   async function ensureSession(force) {
     if (sid && !force) return sid;
-    var s = await wda('/session', 'POST', { capabilities: {} }, 20);
-    var v = s.value || s;
-    sid = v.sessionId || v.sessionID || (v.sessionId === undefined && v.capabilities ? null : null);
-    if (!sid) throw new Error('无法建立 WDA session');
-    return sid;
+    var err = null;
+    for (var i = 0; i < 3; i++) {
+      if (i) await new Promise(function (r) { setTimeout(r, 800); });
+      try {
+        var s = await wda('/session', 'POST', { capabilities: {} }, 20);
+        var v = s.value || s;
+        sid = v.sessionId || v.sessionID || null;
+        if (sid) return sid;
+        err = new Error('no sessionId in response');
+      } catch (e) { err = e; }
+    }
+    sid = null;
+    throw new Error('WDA 未响应：请在 iPad 上点一次 WebDriverAgent 图标，看到「Automation Running」横幅后再发一次。' +
+      (err && err.message ? '（' + String(err.message).slice(0, 70) + '）' : ''));
   }
 
   async function call(path, method, body, retry) {
@@ -283,8 +292,10 @@
       var r = await wda('/session/' + sid + path, method, body);
       return r.value;
     } catch (e) {
-      if (retry !== false && /session|does not exist|404/i.test(e.message)) {
-        sid = null; await ensureSession(true);
+      var transient = /session|does not exist|invalid session|404/i.test(String(e.message));
+      if (transient && retry !== false) {
+        sid = null;
+        await ensureSession(true);
         var r2 = await wda('/session/' + sid + path, method, body);
         return r2.value;
       }
@@ -485,7 +496,13 @@
       else addMsg('assistant', '达到步数上限，先停在这里。');
     } catch (e) {
       unglow();
-      addMsg('assistant', '出错了：' + (e && e.message ? e.message : e));
+      var m = e && e.message ? String(e.message) : String(e);
+      var j = m.indexOf('{');
+      if (j > 0) m = m.slice(0, j).trim();
+      if (/WDA 未响应/.test(m)) addMsg('assistant', m);
+      else if (/404|invalid session|Session does not exist/i.test(m)) addMsg('assistant', 'WDA 的连接掉了（session 失效）。点一次 iPad 上的 WebDriverAgent 图标，再重发一次这条。');
+      else if (/fetch|network|Network|-100|timeout|timed out/i.test(m)) addMsg('assistant', '网络请求失败了，稍等两秒重发一次。');
+      else addMsg('assistant', '出错了：' + m.slice(0, 200));
     } finally {
       busy = false;
       $('#send').disabled = false;
