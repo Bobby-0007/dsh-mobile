@@ -13,6 +13,9 @@
   var cfg = Object.assign({}, DEF);
   var sid = null;
   var busy = false;
+  var stopReq = false;
+  function requestStop(){ if(!busy) return; stopReq = true; glow('正在停止…'); }
+  document.addEventListener('click', function(ev){ if(ev.target && ev.target.id === 'btnStop'){ ev.preventDefault(); requestStop(); } }, true);
 
   /* ---------- conversations ---------- */
   var CONV_KEY = 'convs_v1', CUR_KEY = 'cur_conv', convs = [], cur = null;
@@ -552,6 +555,8 @@
   async function runTask(goal, shown) {
     if (busy) return;
     busy = true;
+    stopReq = false;
+    $('#btnStop').classList.add('on');
     $('#send').disabled = true;
     addMsg('user', shown || goal);
 
@@ -575,6 +580,7 @@
       var nudges = 0, sessFails = 0;
 
       for (var i = 1; i <= maxSteps; i++) {
+        if (stopReq) { finished = '已停止（本次的思考记录保留）'; break; }
         glow('第 ' + i + ' 步 · 看屏幕');
         var raw = await shotB64();
         var img = await downscale(raw, 1000, 0.5);
@@ -595,6 +601,7 @@
         var out = res.text;
         var thinkBox = addThink(steps, i, res.reasoning, out);
         scrollBottom();
+        if (stopReq) { finished = '已停止（本次的思考记录保留）'; break; }
         messages.push({ role: 'assistant', content: out });
         var act = pickJson(out);
         if (!act) {
@@ -658,6 +665,8 @@
       else addMsg('assistant', '出错了：' + m.slice(0, 200));
     } finally {
       busy = false;
+      stopReq = false;
+      $('#btnStop').classList.remove('on');
       $('#send').disabled = false;
     }
   }
