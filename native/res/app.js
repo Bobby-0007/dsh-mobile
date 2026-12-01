@@ -449,7 +449,7 @@
       if (effort) o.reasoning_effort = effort;
       return JSON.stringify(o);
     };
-    var r = null, plan = ['high','','textonly']; 
+    var r = null, plan = ['','textonly']; 
     for (var t = 0; t < plan.length; t++) {
       r = await httpRetry({
         url: cfg.base.replace(/\/$/, '') + '/chat/completions',
