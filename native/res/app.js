@@ -395,6 +395,8 @@
       '# 身份',
       '你是 iOS Local Agent，跑在这台 iPad 上。用户把屏幕交给你，你负责自己看、自己点，把事做完。',
       '你只有一只手和一只眼：截图是眼，tap/swipe/type 是手。坐标是一台 ' + W + 'x' + H + ' 点（逻辑点，原点左上）。',
+      '每一步会给你两样东西：屏幕截图，以及当前界面的元素清单（文字 + 中心点坐标）。',
+      '**优先用元素清单里的坐标点**，清单里有目标就照它的中心点，别靠看图猜；清单里没有才用截图判断。',
       '',
       '# 工作方式',
       '先动手，后解释。能一句话动手就不要问用户；缺参数就用合理默认值继续。',
@@ -444,6 +446,49 @@
     return null;
   }
 
+
+  /* ---------- element digest ---------- */
+  async function elementDigest() {
+    try {
+      var r = await call('/source', 'GET');
+      var xml = (r && r.value) || '';
+      if (!xml || xml.length < 40) return '';
+      var doc = new DOMParser().parseFromString(xml, 'text/xml');
+      var all = doc.getElementsByTagName('*'), rows = [], seen = {}, n = 0;
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        var lab = (el.getAttribute('label') || el.getAttribute('name') || '').trim();
+        if (!lab) continue;
+        var typ = el.getAttribute('type') || '';
+        if (/Window|Application$/.test(typ)) continue;
+        var x = +el.getAttribute('x'), y = +el.getAttribute('y');
+        var w = +el.getAttribute('width'), h = +el.getAttribute('height');
+        if (!isFinite(x) || !isFinite(y) || !(w > 0) || !(h > 0)) continue;
+        var k = lab + '@' + Math.round(x) + ',' + Math.round(y);
+        if (seen[k]) continue;
+        seen[k] = 1;
+        var t = typ.replace('XCUIElementType', '');
+        rows.push(t + ':' + lab.slice(0, 42) + ' @' + Math.round(x + w / 2) + ',' + Math.round(y + h / 2));
+        if (++n >= 80) break;
+      }
+      return rows.join('\n');
+    } catch (e) { return ''; }
+  }
+
+  function slimHistory(messages, keep) {
+    var idx = [];
+    for (var i = 0; i < messages.length; i++) {
+      var c = messages[i].content;
+      if (Array.isArray(c) && c.some(function (p) { return p.type === 'image_url'; })) idx.push(i);
+    }
+    while (idx.length > keep) {
+      var j = idx.shift(), m = messages[j];
+      var txt = '';
+      for (var p = 0; p < m.content.length; p++) if (m.content[p].type === 'text') txt += m.content[p].text;
+      m.content = [{ type: 'text', text: txt + '\n（这一步的截图已省略）' }];
+    }
+  }
+
   /* ---------- agent loop ---------- */
   async function runTask(goal, shown) {
     if (busy) return;
@@ -472,11 +517,15 @@
       for (var i = 1; i <= maxSteps; i++) {
         glow('第 ' + i + ' 步 · 看屏幕');
         var raw = await shotB64();
-        var img = await downscale(raw, 1024, 0.6);
+        var img = await downscale(raw, 1366, 0.62);
+        var dig = await elementDigest();
+        slimHistory(messages, 2);
         messages.push({
           role: 'user',
           content: [
-            { type: 'text', text: '任务：' + goal + '\n第 ' + i + ' 步，这是当前屏幕。给出下一个动作 JSON。' },
+            { type: 'text', text: '任务：' + goal + '\n第 ' + i + ' 步。' +
+              (dig ? '\n可用元素（type:文字 @中心点x,y）：\n' + dig : '\n（这一步没拿到元素清单，只能看截图判断）') +
+              '\n给出下一个动作 JSON。' },
             { type: 'image_url', image_url: { url: img.url } }
           ]
         });
