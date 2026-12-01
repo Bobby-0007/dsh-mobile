@@ -326,11 +326,9 @@
           (act.text ? ' 「' + act.text + '」' : '') +
           (act.bundle ? ' ' + act.bundle : '') +
           (act.result ? ' → ' + act.result : ''));
-        if (act.action === 'reply') line.textContent = (i + '. reply');
+        if (act.action === 'reply') { finished = act.text || act.result || ''; break; }
         steps.appendChild(line);
         scrollBottom();
-
-        if (act.action === 'reply') { finished = act.text || act.result || ''; break; }
 
         if (act.action === 'done') { finished = act.result || '完成'; break; }
         glow('第 ' + i + ' 步 · 执行');
@@ -338,6 +336,7 @@
         await new Promise(function (r) { setTimeout(r, 550); });
       }
 
+      if (!steps.children.length && trace.parentNode) trace.parentNode.removeChild(trace);
       unglow();
       if (finished) addMsg('assistant', finished);
       else addMsg('assistant', '达到步数上限，先停在这里。');
