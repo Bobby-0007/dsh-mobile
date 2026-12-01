@@ -1,0 +1,20 @@
+name: sdkprobe2
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
+      - name: inspect 16.5
+        run: |
+          S=/tmp/sdks/iPhoneOS16.5.sdk
+          echo "--- SwiftUI.framework"; ls "$S/System/Library/Frameworks/SwiftUI.framework" || echo none
+          echo "--- SwiftUI modules"; ls "$S/System/Library/Frameworks/SwiftUI.framework/Modules/SwiftUI.swiftmodule" 2>/dev/null || echo "no swiftmodule"
+          echo "--- usr/lib/swift"; ls "$S/usr/lib/swift" 2>/dev/null | head || echo none
+          echo "--- tbd sample"; ls "$S/usr/lib/swift"/*.tbd 2>/dev/null | head -5 || echo "no tbd"
+          echo "--- linkers"; ls /usr/bin | grep -i -E "lld|ld64" || echo "no lld"
+          sudo apt-get update -qq >/dev/null 2>&1 && sudo apt-get install -y -qq lld >/dev/null 2>&1; which ld64.lld ld.lld || echo "still none"
+          echo "--- tiny swift test"
+          printf 'import Foundation\nprint("hi")\n' > /tmp/t.swift
+          swiftc -sdk "$S" -target arm64-apple-ios16.0 /tmp/t.swift -o /tmp/t.out 2>&1 | head -20 || true
+          file /tmp/t.out 2>/dev/null || echo "no output binary"
