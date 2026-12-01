@@ -559,6 +559,15 @@
   (async function boot() {
     await loadCfg();
     await loadConvs();
+    document.addEventListener('touchstart', function (e) {
+      var t = e.touches[0]; if (!t) return;
+      var d = $('#dbg'); if (!d) return;
+      d.style.display = 'block';
+      d.style.left = t.clientX + 'px';
+      d.style.top = t.clientY + 'px';
+      var em = $('#empty');
+      if (em) em.setAttribute('data-hit', Math.round(t.clientX) + ',' + Math.round(t.clientY));
+    }, true);
     try {
       var inf = await N('info', {});
       $('#devInfo').textContent = (inf.name || '') + ' · ' + (inf.model || '') + '\n' + (inf.system || '') + '\n' + (inf.docs || '');
