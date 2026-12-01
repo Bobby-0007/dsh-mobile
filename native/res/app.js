@@ -419,6 +419,8 @@
       '',
       '# 输出格式（硬性）',
       '每次只输出一个 JSON 对象，裸 JSON，不要代码块、不要前后解释。',
+      '一次一步：一条回复里只准给一个动作。禁止把 launch、swipe、tap 串在一起，也不要在动作后面预告下一步——执行完会给你新的截图和新的元素清单，那时再决定。',
+      '坐标必须来自元素清单。清单里没有的坐标不算数，给了也不算。
       '{"action":"tap","x":数字,"y":数字}',
       '{"action":"swipe","x1":,"y1":,"x2":,"y2":,"ms":400}',
       '{"action":"type","text":"字符串"}        需要先把光标点进输入框',
@@ -498,7 +500,7 @@
 
 
   /* ---------- element digest ---------- */
-  var digSkip = 0, digLast = 0;
+  var digSkip = 0, digLast = 0, digPts = [];
   async function elementDigest() {
     digSkip++; if (digSkip % 3 !== 1) return '';
     var t0 = Date.now();
@@ -508,6 +510,7 @@
       if (!xml || xml.length < 40) return '';
       var doc = new DOMParser().parseFromString(xml, 'text/xml');
       var all = doc.getElementsByTagName('*'), rows = [], seen = {}, n = 0;
+      digPts = [];
       for (var i = 0; i < all.length; i++) {
         var el = all[i];
         var typ = el.getAttribute('type') || '';
@@ -527,7 +530,9 @@
         if (seen[k]) continue;
         seen[k] = 1;
         var t = typ.replace('XCUIElementType', '');
-        rows.push(t + ':' + lab.slice(0, 42) + ' @' + Math.round(x + w / 2) + ',' + Math.round(y + h / 2));
+        var cx = Math.round(x + w / 2), cy = Math.round(y + h / 2);
+        rows.push(t + ':' + lab.slice(0, 42) + ' @' + cx + ',' + cy);
+        digPts.push({ x: cx, y: cy, label: lab.slice(0, 24) });
         if (++n >= 70) break;
       }
       var dt = Date.now() - t0;
@@ -577,7 +582,7 @@
       var messages = [{ role: 'system', content: sysPrompt(W, H) }];
       var maxSteps = cfg.steps || 20;
       var finished = null;
-      var nudges = 0, sessFails = 0, stepRetry = 0;
+      var nudges = 0, sessFails = 0, stepRetry = 0, coordWarn = 0;
 
       for (var i = 1; i <= maxSteps; i++) {
         if (stopReq) { finished = '已停止（本次的思考记录保留）'; break; }
@@ -615,7 +620,7 @@
           stepRetry++;
           messages.pop();
           steps.innerHTML += '<div>' + i + '. 请求没过，重试（第' + stepRetry + '次）</div>';
-          await new Promise(function(z){ setTimeout(z, 1500); });
+          await new Promise(function(z){ setTimeout(z, 1200 * (stepRetry + 1)); });
           await ensureSession(true).catch(function(){});
           i--; continue;
         }
@@ -623,7 +628,7 @@
         var thinkBox = addThink(steps, i, res.reasoning, out);
         scrollBottom();
         if (stopReq) { finished = '已停止（本次的思考记录保留）'; break; }
-        messages.push({ role: 'assistant', content: out });
+        messages.push({ role: 'assistant', content: String(out).slice(0, 600) });
         var act = pickJson(out);
         if (!act) {
           var t = (out || '').trim();
@@ -649,6 +654,23 @@
           (act.bundle ? ' ' + act.bundle : '') +
           (act.result ? ' → ' + act.result : ''));
         if (act.action === 'reply') { finished = act.text || act.result || ''; break; }
+        if ((act.action === 'tap' || act.action === 'longpress') && digPts.length && coordWarn < 2) {
+          var bestD = 1e9, nearPt = null;
+          for (var di = 0; di < digPts.length; di++) {
+            var dd = Math.abs(digPts[di].x - act.x) + Math.abs(digPts[di].y - act.y);
+            if (dd < bestD) { bestD = dd; nearPt = digPts[di]; }
+          }
+          if (bestD > 130 && nearPt) {
+            coordWarn++;
+            steps.innerHTML += '<div>' + i + '. 坐标 (' + Math.round(act.x) + ',' + Math.round(act.y) + ') 不在清单里，纠偏中</div>';
+            messages.push({
+              role: 'user',
+              content: '你给的坐标 (' + Math.round(act.x) + ',' + Math.round(act.y) + ') 在元素清单里找不到。最接近的是「' + nearPt.label + '」@' + nearPt.x + ',' + nearPt.y + '。请只用清单里出现过的坐标；确实没有目标就先输出 {"action":"wait"} 重新看屏幕。'
+            });
+            i--;
+            continue;
+          }
+        }
         steps.appendChild(line);
         scrollBottom();
 
