@@ -6,7 +6,7 @@
   var DEF = {
     wda: 'http://127.0.0.1:8100',
     base: 'http://111.170.151.50:18800/v1',
-    key: '',
+    key: 'sk-WdMVYOz5iw_qPvXI_wx6AvZgZmrqYgQOI87cmgWAU_ZKz98aXLuh4Mjo4w',
     model: 'deepseek-v4.1-flash',
     steps: 20
   };
@@ -19,6 +19,7 @@
     try {
       var v = await N('defaults.get', { key: 'cfg' });
       if (v && typeof v === 'object') cfg = Object.assign({}, DEF, v);
+      if (!cfg.key || !String(cfg.key).trim()) cfg.key = DEF.key;
     } catch (e) {}
     $('#cfgWda').value = cfg.wda;
     $('#cfgBase').value = cfg.base;
