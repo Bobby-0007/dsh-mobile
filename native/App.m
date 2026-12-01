@@ -13,9 +13,10 @@ static NSString *DocsDir(void) {
 
 #pragma mark - Bridge
 
-@interface Bridge : NSObject <WKScriptMessageHandler>
+@interface Bridge : NSObject <WKScriptMessageHandler, UIDocumentPickerDelegate>
 @property (nonatomic, weak) WKWebView *web;
 @property (nonatomic, weak) UIViewController *host;
+@property (nonatomic, copy) NSString *pickMid;
 @end
 
 @implementation Bridge
@@ -29,6 +30,7 @@ static NSString *DocsDir(void) {
     if (![args isKindOfClass:[NSDictionary class]]) args = @{};
 
     if ([op isEqualToString:@"http"])       { [self opHttp:mid args:args]; return; }
+    if ([op isEqualToString:@"pick"])       { [self opPick:mid]; return; }
     if ([op isEqualToString:@"defaults.get"]) { [self reply:mid ok:[self defaultsGet:args[@"key"]]]; return; }
     if ([op isEqualToString:@"defaults.set"]) { [self defaultsSet:args[@"key"] value:args[@"value"]]; [self reply:mid ok:@YES]; return; }
     if ([op isEqualToString:@"fs.list"])    { [self reply:mid ok:[self fsList:args[@"path"]]]; return; }
@@ -41,8 +43,44 @@ static NSString *DocsDir(void) {
     [self replyErr:mid msg:[NSString stringWithFormat:@"unknown op %@", op]];
 }
 
-- (void)reply:(NSString *)mid ok:(id)result {
-    NSDictionary *env = @{@"id": mid ?: @"", @"ok": result ?: [NSNull null]};
+- (void)opPick:(NSString *)mid {
+    self.pickMid = mid;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    UIDocumentPickerViewController *p =
+        [[UIDocumentPickerViewController alloc] initWithDocumentTypes:@[@"public.item"]
+                                                              inMode:UIDocumentPickerModeImport];
+#pragma clang diagnostic pop
+    p.delegate = self;
+    p.allowsMultipleSelection = NO;
+    UIViewController *host = [self topMost];
+    if (!host) { if (mid) [self replyErr:mid msg:@"无法打开文件选择器"]; return; }
+    [host presentViewController:p animated:YES completion:nil];
+}
+
+- (void)documentPicker:(UIDocumentPickerViewController *)c didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    NSString *mid = self.pickMid;
+    self.pickMid = nil;
+    NSURL *u = urls.firstObject;
+    if (!u) { if (mid) [self replyErr:mid msg:@"未选择文件"]; return; }
+    BOOL scoped = [u startAccessingSecurityScopedResource];
+    NSData *d = [NSData dataWithContentsOfURL:u];
+    if (scoped) [u stopAccessingSecurityScopedResource];
+    if (!d) { if (mid) [self replyErr:mid msg:@"读取文件失败"]; return; }
+    NSMutableDictionary *r = [NSMutableDictionary dictionary];
+    r[@"name"] = u.lastPathComponent ?: @"file";
+    r[@"size"] = @(d.length);
+    if (d.length <= 3 * 1024 * 1024) r[@"b64"] = [d base64EncodedStringWithOptions:0];
+    if (mid) [self reply:mid ok:r];
+}
+
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)c {
+    NSString *mid = self.pickMid;
+    self.pickMid = nil;
+    if (mid) [self replyErr:mid msg:@"已取消"];
+}
+
+- (void)reply:(NSString *)mid ok:(id)result {    NSDictionary *env = @{@"id": mid ?: @"", @"ok": result ?: [NSNull null]};
     NSData *d = [NSJSONSerialization dataWithJSONObject:env options:0 error:nil];
     NSString *json = [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];
     NSString *js = [NSString stringWithFormat:@"window.__dshResolve && window.__dshResolve(%@);", json];
