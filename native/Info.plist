@@ -37,7 +37,7 @@
   </array>
   <key>UIFileSharingEnabled</key><true/>
   <key>LSSupportsOpeningDocumentsInPlace</key><true/>
-  <key>NSLocalNetworkUsageDescription</key><string>杩炴帴鏈満 WebDriverAgent 浠ユ搷鎺ц澶?/string>
+  <key>NSLocalNetworkUsageDescription</key><string>连接本机 WebDriverAgent 以操控屏幕</string>
   <key>NSAppTransportSecurity</key>
   <dict>
     <key>NSAllowsArbitraryLoads</key><true/>
