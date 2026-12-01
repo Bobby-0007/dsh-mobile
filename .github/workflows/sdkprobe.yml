@@ -1,0 +1,18 @@
+name: sdkprobe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: clone theos sdks
+        run: |
+          git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks || true
+          ls /tmp/sdks | tail -20
+      - name: inspect
+        run: |
+          S=$(ls -d /tmp/sdks/iPhoneOS*.sdk 2>/dev/null | tail -1); echo "SDK=$S"
+          ls "$S/System/Library/Frameworks/SwiftUI.framework" 2>/dev/null || echo "no SwiftUI"
+          ls "$S/System/Library/Frameworks/SwiftUI.framework/Modules/SwiftUI.swiftmodule" 2>/dev/null | head || echo "no swiftmodule"
+          ls "$S/usr/lib/swift" 2>/dev/null | head -20 || echo "no swift lib"
+          swift --version || echo "no swift"
+          which ld64.lld lld clang || true
