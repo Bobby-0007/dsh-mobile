@@ -577,12 +577,22 @@
       var messages = [{ role: 'system', content: sysPrompt(W, H) }];
       var maxSteps = cfg.steps || 20;
       var finished = null;
-      var nudges = 0, sessFails = 0;
+      var nudges = 0, sessFails = 0, stepRetry = 0;
 
       for (var i = 1; i <= maxSteps; i++) {
         if (stopReq) { finished = '已停止（本次的思考记录保留）'; break; }
         glow('第 ' + i + ' 步 · 看屏幕');
-        var raw = await shotB64();
+        var raw;
+        try {
+          raw = await shotB64();
+        } catch (e1) {
+          if (stepRetry >= 2) throw e1;
+          stepRetry++;
+          steps.innerHTML += '<div>' + i + '. 屏幕没拿到，重建 session 后重试（第' + stepRetry + '次）</div>';
+          await new Promise(function(z){ setTimeout(z, 1200); });
+          await ensureSession(true).catch(function(){});
+          i--; continue;
+        }
         var img = await downscale(raw, 1000, 0.5);
         var dig = await elementDigest();
         slimHistory(messages, 1);
@@ -597,7 +607,18 @@
         });
 
         glow('第 ' + i + ' 步 · 思考');
-        var res = await llm(messages);
+        var res;
+        try {
+          res = await llm(messages);
+        } catch (e2) {
+          if (stepRetry >= 2) throw e2;
+          stepRetry++;
+          messages.pop();
+          steps.innerHTML += '<div>' + i + '. 请求没过，重试（第' + stepRetry + '次）</div>';
+          await new Promise(function(z){ setTimeout(z, 1500); });
+          await ensureSession(true).catch(function(){});
+          i--; continue;
+        }
         var out = res.text;
         var thinkBox = addThink(steps, i, res.reasoning, out);
         scrollBottom();
