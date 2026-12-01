@@ -488,7 +488,7 @@
   /* ---------- element digest ---------- */
   var digSkip = 0, digLast = 0;
   async function elementDigest() {
-    if (digSkip > 0) { digSkip--; return ''; }
+    digSkip++; if (digSkip % 3 !== 1) return '';
     var t0 = Date.now();
     try {
       var r = await call('/source', 'GET', null, 6000);
