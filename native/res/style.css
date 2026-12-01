@@ -188,3 +188,16 @@ body{
 }
 #plus:active{background:rgba(0,0,0,.05)}
 #dbg{position:fixed;width:14px;height:14px;border-radius:50%;background:rgba(255,0,0,.55);pointer-events:none;z-index:9999;display:none;transform:translate(-50%,-50%)}
+
+/* ---- 可展开的思考过程 ---- */
+.think{margin:6px 0 4px;padding-left:10px;border-left:2px solid #E7E7EA}
+.think>summary{list-style:none;cursor:pointer;color:#8E8E93;font-size:11.5px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.5;
+  display:flex;align-items:flex-start;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.think>summary::-webkit-details-marker{display:none}
+.think>summary::before{content:"\25B8";flex:0 0 auto;color:#B0B0B5}
+.think[open]>summary::before{content:"\25BE"}
+.think[open]>summary{color:#6E6E73}
+.think .tb{margin-top:6px;padding:8px 10px;border-radius:10px;background:#F4F4F5;
+  color:#48484A;font-size:11.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
