@@ -286,17 +286,19 @@
       (err && err.message ? '（' + String(err.message).slice(0, 70) + '）' : ''));
   }
 
-  async function call(path, method, body, retry) {
+  async function call(path, method, body, retry, timeout) {
+    var to = typeof retry === 'number' ? retry : timeout;
+    var canRetry = retry !== false;
     try {
       await ensureSession();
-      var r = await wda('/session/' + sid + path, method, body);
+      var r = await wda('/session/' + sid + path, method, body, to);
       return r.value;
     } catch (e) {
       var transient = /session|does not exist|invalid session|404/i.test(String(e.message));
-      if (transient && retry !== false) {
+      if (transient && canRetry) {
         sid = null;
         await ensureSession(true);
-        var r2 = await wda('/session/' + sid + path, method, body);
+        var r2 = await wda('/session/' + sid + path, method, body, to);
         return r2.value;
       }
       throw e;
@@ -457,9 +459,12 @@
 
 
   /* ---------- element digest ---------- */
+  var digSkip = 0, digLast = 0;
   async function elementDigest() {
+    if (digSkip > 0) { digSkip--; return ''; }
+    var t0 = Date.now();
     try {
-      var r = await call('/source', 'GET');
+      var r = await call('/source', 'GET', null, 6000);
       var xml = (r && r.value) || '';
       if (!xml || xml.length < 40) return '';
       var doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -486,8 +491,11 @@
         rows.push(t + ':' + lab.slice(0, 42) + ' @' + Math.round(x + w / 2) + ',' + Math.round(y + h / 2));
         if (++n >= 160) break;
       }
+      var dt = Date.now() - t0;
+      digLast = dt;
+      if (dt > 5000) digSkip = 2;
       return rows.join('\n');
-    } catch (e) { return ''; }
+    } catch (e) { digSkip = 2; return ''; }
   }
 
   function slimHistory(messages, keep) {
@@ -528,7 +536,7 @@
       var messages = [{ role: 'system', content: sysPrompt(W, H) }];
       var maxSteps = cfg.steps || 20;
       var finished = null;
-      var nudges = 0;
+      var nudges = 0, sessFails = 0;
 
       for (var i = 1; i <= maxSteps; i++) {
         glow('第 ' + i + ' 步 · 看屏幕');
@@ -583,9 +591,11 @@
         } catch (ea) {
           var em = ea && ea.message ? String(ea.message) : String(ea);
           if (/404|invalid session|Session does not exist/i.test(em)) {
-            steps.innerHTML += '<div>' + i + '. session 掉了，重连后继续</div>';
+            sessFails++;
+            steps.innerHTML += '<div>' + i + '. session 掉了（第 ' + sessFails + ' 次）</div>';
+            if (sessFails >= 3) throw new Error('WDA 反复掉线。点一次 iPad 上的 WebDriverAgent 图标（看到「Automation Running」），再发一次这条。');
             await ensureSession(true);
-            try { await runAction(act, { width: W, height: H }); } catch (e2) { /* 让下一步截图重判 */ }
+            try { await runAction(act, { width: W, height: H }); } catch (e2) { /* 下一步截图重判 */ }
           } else {
             throw ea;
           }
