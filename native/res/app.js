@@ -397,6 +397,7 @@
       '你只有一只手和一只眼：截图是眼，tap/swipe/type 是手。坐标是一台 ' + W + 'x' + H + ' 点（逻辑点，原点左上）。',
       '每一步会给你两样东西：屏幕截图，以及当前界面的元素清单（文字 + 中心点坐标）。',
       '**优先用元素清单里的坐标点**，清单里有目标就照它的中心点，别靠看图猜；清单里没有才用截图判断。',
+      '清单里的 [输入框] 就是可以打字的输入区，点它的中心点再用 type 动作。',
       '',
       '# 工作方式',
       '先动手，后解释。能一句话动手就不要问用户；缺参数就用合理默认值继续。',
@@ -465,9 +466,15 @@
       var all = doc.getElementsByTagName('*'), rows = [], seen = {}, n = 0;
       for (var i = 0; i < all.length; i++) {
         var el = all[i];
-        var lab = (el.getAttribute('label') || el.getAttribute('name') || '').trim();
-        if (!lab) continue;
         var typ = el.getAttribute('type') || '';
+        var lab = (el.getAttribute('label') || el.getAttribute('name') || '').trim();
+        if (!lab) lab = (el.getAttribute('value') || '').trim();
+        var isField = /TextField|TextView|SearchField/.test(typ);
+        if (!lab) {
+          if (isField) lab = '[输入框]';
+          else if (/Button|Cell/.test(typ)) lab = '[' + typ.replace('XCUIElementType', '') + ']';
+          else continue;
+        }
         if (/Window|Application$/.test(typ)) continue;
         var x = +el.getAttribute('x'), y = +el.getAttribute('y');
         var w = +el.getAttribute('width'), h = +el.getAttribute('height');
@@ -477,7 +484,7 @@
         seen[k] = 1;
         var t = typ.replace('XCUIElementType', '');
         rows.push(t + ':' + lab.slice(0, 42) + ' @' + Math.round(x + w / 2) + ',' + Math.round(y + h / 2));
-        if (++n >= 80) break;
+        if (++n >= 160) break;
       }
       return rows.join('\n');
     } catch (e) { return ''; }
