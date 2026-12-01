@@ -5,8 +5,8 @@
   var $ = function (s) { return document.querySelector(s); };
   var DEF = {
     wda: 'http://127.0.0.1:8100',
-    base: 'http://111.170.151.50:18800/v1',
-    key: 'sk-WdMVYOz5iw_qPvXI_wx6AvZgZmrqYgQOI87cmgWAU_ZKz98aXLuh4Mjo4w',
+    base: 'https://opencode.ai/inference/go/openai/v1',
+    key: 'oc_sk_184aba40f31b_REDrZE4lMLZkDRt5uG_RAmjF95zc3ELG',
     model: 'deepseek-v4.1-flash',
     steps: 20
   };
@@ -454,7 +454,7 @@
       r = await httpRetry({
         url: cfg.base.replace(/\/$/, '') + '/chat/completions',
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key, 'x-opencode-session': 'sess-ios-' + (cfg.sess || 'local') },
         body: mk(plan[t] === 'textonly' ? '' : plan[t], plan[t] === 'textonly'),
         timeout: 80
       }, 1);
