@@ -1,0 +1,27 @@
+name: objc-probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
+      - name: build hello
+        run: |
+          set -x
+          S=/tmp/sdks/iPhoneOS16.5.sdk
+          mkdir -p /tmp/h && cd /tmp/h
+          cat > main.m <<'EOF'
+          #import <UIKit/UIKit.h>
+          int main(int argc, char *argv[]) {
+            @autoreleasepool { return UIApplicationMain(argc, argv, nil, nil); }
+          }
+          EOF
+          clang --target=arm64-apple-ios16.0 -isysroot "$S" -fobjc-arc \
+            -framework UIKit -framework Foundation \
+            -Wl,-platform_version,ios,16.0,16.5 -fuse-ld=lld \
+            main.m -o DSH 2>&1 | head -40
+          file DSH || echo "NO BINARY"
+          otool -l DSH 2>/dev/null | head -5 || true
+      - name: nm check
+        run: |
+          ls -l /tmp/h/DSH 2>/dev/null && head -c 4 /tmp/h/DSH | xxd
