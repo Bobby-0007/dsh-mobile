@@ -86,6 +86,7 @@ static NSString *DocsDir(void) {
     cfg.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
     NSURLSession *session = [NSURLSession sessionWithConfiguration:cfg];
     [[session dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) {
+        [session finishTasksAndInvalidate];
         if (err) { [self replyErr:mid msg:[NSString stringWithFormat:@"%@ (%ld)", err.localizedDescription, (long)err.code]]; return; }
         NSInteger code = 0;
         NSString *ctype = @"";

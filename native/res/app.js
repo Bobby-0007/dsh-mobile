@@ -92,6 +92,19 @@
   /* ---------- http / wda ---------- */
   async function http(o) { return await N('http', o); }
 
+  async function httpRetry(o, tries) {
+    tries = tries || 3;
+    var last = null;
+    for (var i = 0; i < tries; i++) {
+      try { return await http(o); }
+      catch (e) {
+        last = e;
+        await new Promise(function (r) { setTimeout(r, 500 * (i + 1)); });
+      }
+    }
+    throw last || new Error('http failed');
+  }
+
   async function wda(path, method, body, timeout) {
     var r = await http({
       url: cfg.wda + path,
@@ -239,13 +252,13 @@
   }
 
   async function llm(messages) {
-    var r = await http({
+    var r = await httpRetry({
       url: cfg.base.replace(/\/$/, '') + '/chat/completions',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
       body: JSON.stringify({ model: cfg.model, messages: messages, temperature: 0.2, max_tokens: 512 }),
       timeout: 120
-    });
+    }, 4);
     if (r.status >= 400) throw new Error('模型 ' + r.status + ' ' + (r.text || '').slice(0, 200));
     var j = JSON.parse(r.text);
     var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
