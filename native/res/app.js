@@ -521,6 +521,7 @@
       var messages = [{ role: 'system', content: sysPrompt(W, H) }];
       var maxSteps = cfg.steps || 20;
       var finished = null;
+      var nudges = 0;
 
       for (var i = 1; i <= maxSteps; i++) {
         glow('第 ' + i + ' 步 · 看屏幕');
@@ -544,9 +545,18 @@
         var act = pickJson(out);
         if (!act) {
           var t = (out || '').trim();
-          if (t && t.indexOf('{') < 0) { finished = t.slice(0, 1500); break; }
-          steps.innerHTML += '<div>看不懂模型输出，重试</div>';
-          continue;
+          nudges++;
+          if (nudges <= 2) {
+            steps.innerHTML += '<div>' + i + '. 说了一句话，催它动手</div>';
+            messages.push({
+              role: 'user',
+              content: '不要描述屏幕、不要解释。任务还没做完就继续给动作 JSON；如果任务真的已经完成，输出 {"action":"done","result":"一句话结论"}。'
+            });
+            i--;
+            continue;
+          }
+          finished = t ? t.slice(0, 1500) : '卡住了，换个说法再试一次。';
+          break;
         }
 
         var line = document.createElement('div');
