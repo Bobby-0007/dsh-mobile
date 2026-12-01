@@ -1,4 +1,4 @@
-:root{
+﻿:root{
   --bg:#F9F9FA;
   --card:#FFFFFF;
   --ink:#1D1D1F;
@@ -32,15 +32,15 @@ body{
   transition:color .22s ease;
 }
 .nav-btn.active{color:var(--ink)}
-.nav-pill{
+.nav-pill{pointer-events:none;
   position:absolute;z-index:1;top:4px;bottom:4px;border-radius:18px;
   background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.09);
   transition:transform .28s cubic-bezier(.32,.72,0,1),width .28s cubic-bezier(.32,.72,0,1);
 }
 
 /* views */
-#views{position:relative;flex:1 1 auto;min-height:0}
-.view{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+#views{position:absolute;top:64px;bottom:0;left:0;right:0;overflow:hidden}
+.view{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
 .view.active{display:flex}
 
 /* chat */

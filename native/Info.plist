@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -6,8 +6,8 @@
   <key>CFBundleExecutable</key><string>DSH</string>
   <key>CFBundleIdentifier</key><string>com.yg.dshmobile</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>DSH</string>
-  <key>CFBundleDisplayName</key><string>DSH</string>
+  <key>CFBundleName</key><string>iOSLocalAgent</string>
+  <key>CFBundleDisplayName</key><string>iOS Local Agent</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
@@ -37,7 +37,7 @@
   </array>
   <key>UIFileSharingEnabled</key><true/>
   <key>LSSupportsOpeningDocumentsInPlace</key><true/>
-  <key>NSLocalNetworkUsageDescription</key><string>连接本机 WebDriverAgent 以操控设备</string>
+  <key>NSLocalNetworkUsageDescription</key><string>杩炴帴鏈満 WebDriverAgent 浠ユ搷鎺ц澶?/string>
   <key>NSAppTransportSecurity</key>
   <dict>
     <key>NSAllowsArbitraryLoads</key><true/>

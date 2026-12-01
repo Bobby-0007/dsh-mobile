@@ -247,8 +247,10 @@
       '{"action":"key","name":"return"} / {"action":"home"}',
       '{"action":"launch","bundle":"com.apple.Preferences"}',
       '{"action":"wait","ms":800}',
+      '{"action":"reply","text":"直接回复用户的话"}   （纯聊天、询问、无需操作屏幕时用这个）',
       '{"action":"done","result":"完成说明"}',
-      '坐标必须是截图对应的逻辑点坐标。判断任务已完成时立刻输出 done。'
+      '坐标必须是截图对应的逻辑点坐标。判断任务已完成时立刻输出 done。',
+      '如果用户只是打招呼、闲聊、提问而不需要动屏幕，第一步就直接输出 reply，不要乱点。'
     ].join('\n');
   }
 
@@ -304,11 +306,6 @@
         glow('第 ' + i + ' 步 · 看屏幕');
         var raw = await shotB64();
         var img = await downscale(raw, 1024, 0.6);
-        if (i === 1) {
-          var im = document.createElement('img');
-          im.className = 'shot'; im.src = img.url;
-          trace.insertBefore(im, steps);
-        }
         messages.push({
           role: 'user',
           content: [
@@ -329,8 +326,11 @@
           (act.text ? ' 「' + act.text + '」' : '') +
           (act.bundle ? ' ' + act.bundle : '') +
           (act.result ? ' → ' + act.result : ''));
+        if (act.action === 'reply') line.textContent = (i + '. reply');
         steps.appendChild(line);
         scrollBottom();
+
+        if (act.action === 'reply') { finished = act.text || act.result || ''; break; }
 
         if (act.action === 'done') { finished = act.result || '完成'; break; }
         glow('第 ' + i + ' 步 · 执行');

@@ -255,6 +255,15 @@ static NSString *DocsDir(void) {
     close.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     [close addTarget:self action:@selector(doClose) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:close];
+
+    UILabel *bar = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 46)];
+    bar.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.96];
+    bar.textAlignment = NSTextAlignmentCenter;
+    bar.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+    bar.textColor = [UIColor colorWithWhite:0.11 alpha:1];
+    bar.text = @"网页";
+    bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    [self.view addSubview:bar];
 }
 
 - (void)doClose { [self dismissViewControllerAnimated:YES completion:nil]; }
