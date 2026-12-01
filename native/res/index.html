@@ -11,9 +11,9 @@
 
   <header id="nav">
     <div class="nav-inner">
-      <button class="nav-btn active" data-tab="chat">瀵硅瘽</button>
-      <button class="nav-btn" data-tab="web">缃戦〉</button>
-      <button class="nav-btn" data-tab="set">璁剧疆</button>
+      <button class="nav-btn active" data-tab="chat">对话</button>
+      <button class="nav-btn" data-tab="web">网页</button>
+      <button class="nav-btn" data-tab="set">设置</button>
       <div class="nav-pill" id="navPill"></div>
     </div>
   </header>
@@ -24,19 +24,19 @@
       <div id="msgs">
         <div class="empty" id="empty">
           <div class="empty-title">iOS Local Agent</div>
-          <div class="empty-sub">璇翠竴鍙ヨ瘽锛屾垜鏉ユ搷浣滆繖鍙拌澶?/div>
+          <div class="empty-sub">说一句话，我来操作这台设备</div>
           <div class="chips">
-            <button class="chip" data-go="鎵撳紑璁剧疆">鎵撳紑璁剧疆</button>
-            <button class="chip" data-go="鐪嬬湅鐜板湪灞忓箷涓婃槸浠€涔?>鐪嬬湅灞忓箷</button>
-            <button class="chip" data-go="鎵撳紑澶囧繕褰曞啓涓€鍙ヤ綘濂?>鍐欎竴鍙ヤ綘濂?/button>
+            <button class="chip" data-go="打开设置">打开设置</button>
+            <button class="chip" data-go="看看现在屏幕上是什么">看看屏幕</button>
+            <button class="chip" data-go="打开备忘录写一句你好">写一句你好</button>
           </div>
         </div>
       </div>
 
       <div id="composer">
         <div class="composer-card">
-          <textarea id="input" rows="1" placeholder="闂偣浠€涔堚€? enterkeyhint="send"></textarea>
-          <button id="send" aria-label="鍙戦€?>
+          <textarea id="input" rows="1" placeholder="问点什么…" enterkeyhint="send"></textarea>
+          <button id="send" aria-label="发送">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
           </button>
         </div>
@@ -46,12 +46,12 @@
     <section class="view" id="view-web">
       <div class="pad">
         <div class="card">
-          <div class="card-title">鎵撳紑缃戦〉</div>
+          <div class="card-title">打开网页</div>
           <div class="row">
             <input id="webUrl" type="url" placeholder="https://" autocapitalize="off" autocorrect="off">
           </div>
-          <div class="row"><button class="btn" id="webGo">鎵撳紑</button></div>
-          <div class="hint">缃戦〉鍦ㄧ嫭绔嬪鍣ㄩ噷鎵撳紑锛屽叧闂悗鍥炲埌杩欓噷銆?/div>
+          <div class="row"><button class="btn" id="webGo">打开</button></div>
+          <div class="hint">网页在独立容器里打开，点右上角「关闭」回到这里。</div>
         </div>
       </div>
     </section>
@@ -59,35 +59,35 @@
     <section class="view" id="view-set">
       <div class="pad">
         <div class="card">
-          <div class="card-title">椹卞姩</div>
-          <label class="field"><span>WDA 鍦板潃</span><input id="cfgWda" placeholder="http://127.0.0.1:8100"></label>
-          <div class="row"><button class="btn ghost" id="btnStatus">妫€娴嬭繛鎺?/button></div>
-          <div class="status" id="wdaStatus">鏈娴?/div>
+          <div class="card-title">驱动</div>
+          <label class="field"><span>WDA 地址</span><input id="cfgWda" placeholder="http://127.0.0.1:8100"></label>
+          <div class="row"><button class="btn ghost" id="btnStatus">检测连接</button></div>
+          <div class="status" id="wdaStatus">未检测</div>
         </div>
 
         <div class="card">
-          <div class="card-title">妯″瀷</div>
-          <label class="field"><span>Base URL</span><input id="cfgBase" placeholder="https://鈥?v1" autocapitalize="off" autocorrect="off"></label>
-          <label class="field"><span>API Key</span><input id="cfgKey" placeholder="sk-鈥? autocapitalize="off" autocorrect="off"></label>
-          <label class="field"><span>妯″瀷鍚?/span><input id="cfgModel" placeholder="deepseek-v4.1-flash" autocapitalize="off" autocorrect="off"></label>
-          <label class="field"><span>鏈€澶ф鏁?/span><input id="cfgSteps" type="number" placeholder="20"></label>
+          <div class="card-title">模型</div>
+          <label class="field"><span>Base URL</span><input id="cfgBase" placeholder="https://…/v1" autocapitalize="off" autocorrect="off"></label>
+          <label class="field"><span>API Key</span><input id="cfgKey" placeholder="sk-…" autocapitalize="off" autocorrect="off"></label>
+          <label class="field"><span>模型名</span><input id="cfgModel" placeholder="deepseek-v4.1-flash" autocapitalize="off" autocorrect="off"></label>
+          <label class="field"><span>最大步数</span><input id="cfgSteps" type="number" placeholder="20"></label>
         </div>
 
         <div class="card">
-          <div class="card-title">璁惧</div>
-          <div class="kv" id="devInfo">璇诲彇涓€?/div>
-          <div class="row"><button class="btn ghost" id="btnFiles">鏈€杩戞枃浠?/button></div>
+          <div class="card-title">设备</div>
+          <div class="kv" id="devInfo">读取中…</div>
+          <div class="row"><button class="btn ghost" id="btnFiles">最近文件</button></div>
           <div id="fileList" class="files"></div>
         </div>
 
-        <div class="row"><button class="btn" id="save">淇濆瓨</button></div>
-        <div class="foot">DSH 路 鏈満鎿嶆帶 路 涓嶈仈缃戜腑杞?/div>
+        <div class="row"><button class="btn" id="save">保存</button></div>
+        <div class="foot">iOS Local Agent · 本机操控 · 不联网中转</div>
       </div>
     </section>
 
   </main>
 
-  <div id="glow"><div class="glow-dot"></div><span id="glowText">姝ｅ湪鎿嶄綔</span></div>
+  <div id="glow"><div class="glow-dot"></div><span id="glowText">正在操作</span></div>
 </div>
 <script src="app.js"></script>
 </body>
