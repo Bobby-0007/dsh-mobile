@@ -571,7 +571,18 @@
 
         if (act.action === 'done') { finished = act.result || '完成'; break; }
         glow('第 ' + i + ' 步 · 执行');
-        await runAction(act, { width: W, height: H });
+        try {
+          await runAction(act, { width: W, height: H });
+        } catch (ea) {
+          var em = ea && ea.message ? String(ea.message) : String(ea);
+          if (/404|invalid session|Session does not exist/i.test(em)) {
+            steps.innerHTML += '<div>' + i + '. session 掉了，重连后继续</div>';
+            await ensureSession(true);
+            try { await runAction(act, { width: W, height: H }); } catch (e2) { /* 让下一步截图重判 */ }
+          } else {
+            throw ea;
+          }
+        }
         await new Promise(function (r) { setTimeout(r, 550); });
       }
 
