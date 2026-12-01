@@ -137,7 +137,7 @@
     var parts = atts.map(function (a) {
       var txt = '';
       if (/\.(txt|md|json|csv|log|js|ts|html|css|py|xml|yml|yaml|ini|conf|sh)$/i.test(a.name)) {
-        txt = b64ToText(a.b64).slice(0, 6000);
+        txt = b64ToText(a.b64).slice(0, 4000);
       }
       return '【附件 ' + a.name + ' · ' + Math.max(1, Math.round((a.size || 0) / 1024)) + 'K】' + (txt ? ('\n' + txt) : '');
     });
@@ -472,7 +472,12 @@
         var out = await llm(messages);
         messages.push({ role: 'assistant', content: out });
         var act = pickJson(out);
-        if (!act) { steps.innerHTML += '<div>看不懂模型输出，重试</div>'; continue; }
+        if (!act) {
+          var t = (out || '').trim();
+          if (t && t.indexOf('{') < 0) { finished = t.slice(0, 1500); break; }
+          steps.innerHTML += '<div>看不懂模型输出，重试</div>';
+          continue;
+        }
 
         var line = document.createElement('div');
         line.textContent = (i + '. ' + (act.action || '?') +
