@@ -1,4 +1,4 @@
-.DS_Store
-build/
-*.xcuserdatad
-DerivedData/
+﻿art.zip
+artout/
+artout
+*.zip
