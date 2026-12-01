@@ -727,6 +727,12 @@
     runTask(goal, shown);
   }
   $('#send').addEventListener('click', submit);
+  $('#send').onclick = submit;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && document.activeElement === $('#input')) {
+      e.preventDefault(); submit();
+    }
+  }, true);
   $('#plus').addEventListener('click', pickFile);
   $('#btnMenu').addEventListener('click', openDrawer);
   $('#scrim').addEventListener('click', closeDrawer);
@@ -781,6 +787,13 @@
   (async function boot() {
     await loadCfg();
     await loadConvs();
+
+    var badge = document.createElement('div');
+    badge.id = 'vbadge';
+    badge.textContent = 'v11';
+    badge.style.cssText = 'position:fixed;right:6px;bottom:2px;font:9px/1 -apple-system;color:#B9B9BE;z-index:99;pointer-events:none';
+    document.body.appendChild(badge);
+    window.__ui = { submit: submit, pickFile: pickFile, openDrawer: openDrawer, newConv: newConv };
 
     try {
       var inf = await N('info', {});
