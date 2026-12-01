@@ -435,18 +435,27 @@
   }
 
   async function llm(messages) {
-    var mk = function(effort){
-      var o = { model: cfg.model, messages: messages, temperature: 0.2, max_tokens: 1400 };
+    var mk = function(effort, noImg){
+      var ms = messages;
+      if (noImg) {
+        ms = messages.map(function(m){
+          if (typeof m.content === 'string') return m;
+          var parts = m.content.filter(function(c){ return c.type !== 'image_url'; });
+          parts.push({ type: 'text', text: '图片因网关限制已省略，请依据元素清单行动。' });
+          return { role: m.role, content: parts };
+        });
+      }
+      var o = { model: cfg.model, messages: ms, temperature: 0.2, max_tokens: 1200 };
       if (effort) o.reasoning_effort = effort;
       return JSON.stringify(o);
     };
-    var r = null, plan = ['high','']; 
+    var r = null, plan = ['high','','textonly']; 
     for (var t = 0; t < plan.length; t++) {
       r = await httpRetry({
         url: cfg.base.replace(/\/$/, '') + '/chat/completions',
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
-        body: mk(plan[t]),
+        body: mk(plan[t] === 'textonly' ? '' : plan[t], plan[t] === 'textonly'),
         timeout: 80
       }, 1);
       if (r.status < 500) break;
@@ -516,7 +525,7 @@
         seen[k] = 1;
         var t = typ.replace('XCUIElementType', '');
         rows.push(t + ':' + lab.slice(0, 42) + ' @' + Math.round(x + w / 2) + ',' + Math.round(y + h / 2));
-        if (++n >= 160) break;
+        if (++n >= 70) break;
       }
       var dt = Date.now() - t0;
       digLast = dt;
@@ -568,9 +577,9 @@
       for (var i = 1; i <= maxSteps; i++) {
         glow('第 ' + i + ' 步 · 看屏幕');
         var raw = await shotB64();
-        var img = await downscale(raw, 1366, 0.62);
+        var img = await downscale(raw, 1000, 0.5);
         var dig = await elementDigest();
-        slimHistory(messages, 2);
+        slimHistory(messages, 1);
         messages.push({
           role: 'user',
           content: [
