@@ -1,5 +1,4 @@
 name: build-ipa
-
 on:
   workflow_dispatch:
   push:
@@ -7,49 +6,38 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: 安装 XcodeGen
-        run: brew install xcodegen
+      - name: Fetch iOS SDK
+        run: git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
 
-      - name: 生成 Xcode 工程
-        run: xcodegen generate
-
-      - name: 编译（不签名）
+      - name: Compile
         run: |
-          set -o pipefail
-          xcodebuild \
-            -project DSHMobile.xcodeproj \
-            -scheme DSHMobile \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGN_ENTITLEMENTS="" \
-            build | xcpretty || xcodebuild \
-            -project DSHMobile.xcodeproj \
-            -scheme DSHMobile \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+          set -e
+          S=/tmp/sdks/iPhoneOS16.5.sdk
+          APP=build/Payload/DSH.app
+          mkdir -p "$APP"
+          clang --target=arm64-apple-ios16.0 -isysroot "$S" -fobjc-arc -O2 -Wall \
+            -framework UIKit -framework Foundation -framework WebKit \
+            -Wl,-platform_version,ios,16.0,16.5 -fuse-ld=lld \
+            native/App.m -o "$APP/DSH"
+          file "$APP/DSH"
+          cp native/Info.plist "$APP/Info.plist"
+          cp native/res/index.html native/res/app.js native/res/style.css "$APP/"
+          printf 'APPL????' > "$APP/PkgInfo"
+          ls -l "$APP"
 
-      - name: 打包成 ipa
+      - name: Package ipa
         run: |
-          mkdir -p out/Payload
-          cp -R build/Build/Products/Release-iphoneos/DSH.app out/Payload/
-          cd out
-          zip -qry DSH-unsigned.ipa Payload
-          ls -lh DSH-unsigned.ipa
+          cd build
+          zip -qry ../DSH-unsigned.ipa Payload
+          cd ..
+          ls -l DSH-unsigned.ipa
+          unzip -l DSH-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: DSH-unsigned-ipa
-          path: out/DSH-unsigned.ipa
+          name: DSH-unsigned
+          path: DSH-unsigned.ipa

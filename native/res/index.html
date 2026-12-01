@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>DSH</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <header id="nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="chat">对话</button>
+      <button class="nav-btn" data-tab="web">网页</button>
+      <button class="nav-btn" data-tab="set">设置</button>
+      <div class="nav-pill" id="navPill"></div>
+    </div>
+  </header>
+
+  <main id="views">
+
+    <section class="view active" id="view-chat">
+      <div id="msgs">
+        <div class="empty" id="empty">
+          <div class="empty-title">DSH</div>
+          <div class="empty-sub">说一句话，我来操作这台设备</div>
+          <div class="chips">
+            <button class="chip" data-go="打开设置">打开设置</button>
+            <button class="chip" data-go="看看现在屏幕上是什么">看看屏幕</button>
+            <button class="chip" data-go="打开备忘录写一句你好">写一句你好</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="composer">
+        <div class="composer-card">
+          <textarea id="input" rows="1" placeholder="问点什么…" enterkeyhint="send"></textarea>
+          <button id="send" aria-label="发送">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-web">
+      <div class="pad">
+        <div class="card">
+          <div class="card-title">打开网页</div>
+          <div class="row">
+            <input id="webUrl" type="url" placeholder="https://" autocapitalize="off" autocorrect="off">
+          </div>
+          <div class="row"><button class="btn" id="webGo">打开</button></div>
+          <div class="hint">网页在独立容器里打开，关闭后回到这里。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-set">
+      <div class="pad">
+        <div class="card">
+          <div class="card-title">驱动</div>
+          <label class="field"><span>WDA 地址</span><input id="cfgWda" placeholder="http://127.0.0.1:8100"></label>
+          <div class="row"><button class="btn ghost" id="btnStatus">检测连接</button></div>
+          <div class="status" id="wdaStatus">未检测</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">模型</div>
+          <label class="field"><span>Base URL</span><input id="cfgBase" placeholder="https://…/v1" autocapitalize="off" autocorrect="off"></label>
+          <label class="field"><span>API Key</span><input id="cfgKey" placeholder="sk-…" autocapitalize="off" autocorrect="off"></label>
+          <label class="field"><span>模型名</span><input id="cfgModel" placeholder="deepseek-v4.1-flash" autocapitalize="off" autocorrect="off"></label>
+          <label class="field"><span>最大步数</span><input id="cfgSteps" type="number" placeholder="20"></label>
+        </div>
+
+        <div class="card">
+          <div class="card-title">设备</div>
+          <div class="kv" id="devInfo">读取中…</div>
+          <div class="row"><button class="btn ghost" id="btnFiles">最近文件</button></div>
+          <div id="fileList" class="files"></div>
+        </div>
+
+        <div class="row"><button class="btn" id="save">保存</button></div>
+        <div class="foot">DSH · 本机操控 · 不联网中转</div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="glow"><div class="glow-dot"></div><span id="glowText">正在操作</span></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
