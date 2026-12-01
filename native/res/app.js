@@ -435,17 +435,24 @@
   }
 
   async function llm(messages) {
-    var r = await httpRetry({
-      url: cfg.base.replace(/\/$/, '') + '/chat/completions',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
-      body: JSON.stringify({
-        model: cfg.model, messages: messages, temperature: 0.2, max_tokens: 1200,
-        reasoning_effort: 'high'
-      }),
-      timeout: 150
-    }, 4);
-    if (r.status >= 400) throw new Error('模型 ' + r.status + ' ' + (r.text || '').slice(0, 200));
+    var mk = function(effort){
+      var o = { model: cfg.model, messages: messages, temperature: 0.2, max_tokens: 1400 };
+      if (effort) o.reasoning_effort = effort;
+      return JSON.stringify(o);
+    };
+    var r = null, plan = ['high','high','']; 
+    for (var t = 0; t < plan.length; t++) {
+      r = await httpRetry({
+        url: cfg.base.replace(/\/$/, '') + '/chat/completions',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
+        body: mk(plan[t]),
+        timeout: 150
+      }, 2);
+      if (r.status < 500) break;
+      await new Promise(function(z){ setTimeout(z, 1500 * (t + 1)); });
+    }
+    if (r.status >= 400) throw new Error('模型 ' + r.status + ' ' + (r.text || '').slice(0, 120));
     var j = JSON.parse(r.text);
     var msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
     return { text: (msg.content || '').trim(), reasoning: (msg.reasoning_content || msg.reasoning || '').trim() };
