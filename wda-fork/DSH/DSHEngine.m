@@ -7,6 +7,19 @@
 
 static NSString *const DSHDSHBundleId = @"com.yg.dshmobile";
 
+@interface DSHEngine (Internal)
++ (NSDictionary *)ensureSessionWithBase:(NSString *)base error:(NSError **)error;
++ (id)call:(NSString *)method
+        base:(NSString *)base
+        path:(NSString *)path
+        body:(id)body
+     timeout:(NSTimeInterval)timeout
+     error:(NSError **)error;
++ (NSDictionary *)tapPayloadAtX:(double)x y:(double)y;
++ (NSString *)hashOfString:(NSString *)text;
+@end
+
+
 @implementation DSHEngine
 
 #pragma mark - Base URL / session

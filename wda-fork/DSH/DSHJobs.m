@@ -8,6 +8,12 @@ static NSString *DSHNewJobId(void)
   return [[uuid.UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""] lowercaseString];
 }
 
+@interface DSHJobs (Internal)
++ (instancetype)shared;
+- (void)drain;
+- (void)appendStepTo:(NSMutableDictionary *)job text:(NSString *)text;
+@end
+
 @interface DSHJobs ()
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary *> *store;
 @property (nonatomic, strong) NSMutableArray<NSString *> *order;
