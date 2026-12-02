@@ -19,6 +19,23 @@ static NSString *const DSHDSHBundleId = @"com.yg.dshmobile";
 + (NSString *)hashOfString:(NSString *)text;
 + (double)doubleValue:(id)value;
 + (NSString *)stringValue:(id)value;
++ (BOOL)isActionableType:(NSString *)type;
++ (BOOL)isNoiseType:(NSString *)type;
++ (NSArray<NSDictionary *> *)elementsFromSource:(NSString *)xml;
++ (NSArray<NSDictionary *> *)rankedElementsFromSource:(NSString *)xml;
++ (NSString *)textsFromSource:(NSString *)xml;
++ (NSString *)trimmed:(NSString *)text limit:(NSUInteger)limit;
++ (NSString *)describeElements:(NSArray<NSDictionary *> *)elements;
++ (NSString *)goalSystemPrompt;
++ (NSDictionary *)extractJSONObject:(NSString *)text;
++ (NSDictionary *)askModel:(NSString *)prompt cfg:(NSDictionary *)cfg error:(NSError **)error;
++ (NSDictionary *)executeAction:(NSDictionary *)action
+                           base:(NSString *)base
+                        session:(NSString *)sessionId
+                       elements:(NSArray<NSDictionary *> *)elements;
++ (NSString *)messagesPayloadForPrompt:(NSString *)prompt
+                                 model:(NSString *)model
+                                 cfg:(NSDictionary *)cfg;
 @end
 
 
@@ -381,6 +398,56 @@ static NSString *const DSHDSHBundleId = @"com.yg.dshmobile";
   return [set containsObject:type];
 }
 
++ (BOOL)isNoiseType:(NSString *)type
+{
+  static NSSet *set;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    set = [NSSet setWithArray:@[
+      @"Other", @"Window", @"Application", @"WebView", @"Table", @"CollectionView",
+      @"ScrollView", @"Group", @"NavigationBar", @"Toolbar", @"StatusBar", @"TabBar",
+      @"Keyboard", @"PageIndicator", @"Sheet", @"Popover", @"Alert", @"ScrollBar",
+      @"ActivityIndicator", @"ProgressIndicator", @"SplitGroup", @"SplitterBar",
+      @"LayoutArea", @"LayoutItem", @"Drawer", @"MenuBar", @"MenuBarItem",
+    ]];
+  });
+  return [set containsObject:type];
+}
+
++ (NSString *)textsFromSource:(NSString *)xml
+{
+  NSArray *raw = [self elementsFromSource:xml];
+  NSMutableArray *lines = [NSMutableArray array];
+  NSMutableSet *seen = [NSMutableSet set];
+  NSUInteger total = 0;
+  for (NSDictionary *item in raw) {
+    NSString *type = item[@"type"];
+    if ([self isNoiseType:type]) {
+      continue;
+    }
+    NSString *label = item[@"label"];
+    if (label.length == 0) {
+      label = item[@"value"];
+    }
+    label = [[label stringByReplacingOccurrencesOfString:@"\n" withString:@" "] stringByTrimmingCharactersInSet:
+             [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (label.length < 2) {
+      continue;
+    }
+    if ([seen containsObject:label]) {
+      continue;
+    }
+    [seen addObject:label];
+    NSString *flat = label.length > 160 ? [[label substringToIndex:160] stringByAppendingString:@"…"] : label;
+    total += flat.length + 1;
+    if (total > 4000 || lines.count >= 120) {
+      break;
+    }
+    [lines addObject:flat];
+  }
+  return [lines componentsJoinedByString:@" | "];
+}
+
 + (NSString *)trimmed:(NSString *)text limit:(NSUInteger)limit
 {
   NSString *flat = [[text stringByReplacingOccurrencesOfString:@"\n" withString:@" "]
@@ -397,6 +464,9 @@ static NSString *const DSHDSHBundleId = @"com.yg.dshmobile";
   NSMutableArray *actionable = [NSMutableArray array];
   NSMutableArray *passive = [NSMutableArray array];
   for (NSDictionary *item in raw) {
+    if ([self isNoiseType:item[@"type"]]) {
+      continue;
+    }
     if ([self isActionableType:item[@"type"]]) {
       [actionable addObject:item];
     } else {
@@ -721,7 +791,8 @@ static NSString *const DSHDSHBundleId = @"com.yg.dshmobile";
   @"{\"action\":\"wait\",\"seconds\":2}\n"
   @"{\"action\":\"done\",\"result\":\"...\"}  finish; result must be the factual answer, quoting only text seen in observations\n"
   @"Rules: use only element ids from the NEWEST snapshot; if the thing you need is not visible, swipe or open the right app "
-  @"instead of guessing; never invent values; stop with done as soon as the goal is satisfied.";
+  @"instead of guessing; never invent values; stop with done as soon as the goal is satisfied. "
+  @"The observation also has a \"texts:\" line holding the readable text currently on screen; quote from it when the goal asks what the page says.";
 }
 
 + (NSDictionary *)runGoal:(NSString *)goal
@@ -783,6 +854,10 @@ static NSString *const DSHDSHBundleId = @"com.yg.dshmobile";
     [observation appendFormat:@"snapshot=%@ activeApp=%@ sourceChars=%lu elements=%lu\n",
      snapshotId, activeBundle, (unsigned long)[(NSString *)source length], (unsigned long)elements.count];
     [observation appendString:[self describeElements:elements]];
+    NSString *texts = [self textsFromSource:source];
+    if (texts.length > 0) {
+      [observation appendFormat:@"\ntexts: %@\n", texts];
+    }
     if (transcript.count > 0) {
       [observation appendString:@"\nrecent actions:\n"];
       NSUInteger start = transcript.count > 6 ? transcript.count - 6 : 0;
