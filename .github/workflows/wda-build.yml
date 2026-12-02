@@ -1,6 +1,8 @@
 name: wda-build
 
 on:
+  push:
+    branches: [wda-build]
   workflow_dispatch:
     inputs:
       wda_ref:
@@ -25,6 +27,8 @@ jobs:
         env:
           WDA_REF: ${{ inputs.wda_ref }}
         run: |
+          WDA_REF="${WDA_REF:-master}"
+          echo "using WDA_REF=$WDA_REF"
           curl -fsSL -o /tmp/wda.tar.gz \
             "https://codeload.github.com/appium/WebDriverAgent/tar.gz/refs/heads/${WDA_REF}"
           mkdir -p /tmp/wda
