@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DSHAgent: on-device task executor embedded into WebDriverAgent.
  */
 
@@ -46,7 +46,7 @@ static NSString *const DSHProtocolVersion = @"1";
     @"uptimeSeconds": @(NSProcessInfo.processInfo.systemUptime),
   };
   return [[FBResponseJSONPayload alloc] initWithDictionary:payload
-                                            httpStatusCode:HTTPStatusCodeOK];
+                                            httpStatusCode:kHTTPStatusCodeOK];
 }
 
 + (id<FBResponsePayload>)handleEcho:(FBRouteRequest *)request
@@ -58,7 +58,7 @@ static NSString *const DSHProtocolVersion = @"1";
     @"query": request.parameters ?: @{},
   };
   return [[FBResponseJSONPayload alloc] initWithDictionary:payload
-                                            httpStatusCode:HTTPStatusCodeOK];
+                                            httpStatusCode:kHTTPStatusCodeOK];
 }
 
 @end
