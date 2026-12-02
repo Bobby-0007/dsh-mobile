@@ -1,0 +1,85 @@
+name: wda-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      wda_ref:
+        description: "appium/WebDriverAgent branch or tag (codeload ref)"
+        required: false
+        default: master
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout fork files
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Fetch WebDriverAgent source
+        env:
+          WDA_REF: ${{ inputs.wda_ref }}
+        run: |
+          curl -fsSL -o /tmp/wda.tar.gz \
+            "https://codeload.github.com/appium/WebDriverAgent/tar.gz/refs/heads/${WDA_REF}"
+          mkdir -p /tmp/wda
+          tar -xzf /tmp/wda.tar.gz -C /tmp/wda
+          SRC="$(find /tmp/wda -maxdepth 1 -type d -name 'WebDriverAgent-*' | head -1)"
+          echo "WDA_SRC=$SRC" >> "$GITHUB_ENV"
+          ls "$SRC" | head -30
+
+      - name: Apply DSH fork files
+        run: |
+          mkdir -p "$WDA_SRC/WebDriverAgentLib/DSH"
+          cp -R wda-fork/DSH/. "$WDA_SRC/WebDriverAgentLib/DSH/"
+          python3 wda-fork/inject_pbxproj.py "$WDA_SRC"
+          grep -c "DSHCommands" "$WDA_SRC/WebDriverAgent.xcodeproj/project.pbxproj"
+
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          DERIVED="$WDA_SRC/derived"
+          xcodebuild build-for-testing \
+            -project "$WDA_SRC/WebDriverAgent.xcodeproj" \
+            -scheme WebDriverAgentRunner \
+            -sdk iphoneos \
+            -configuration Debug \
+            -derivedDataPath "$DERIVED" \
+            -destination 'generic/platform=iOS' \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee /tmp/build.log | tail -40
+          echo "DERIVED=$DERIVED" >> "$GITHUB_ENV"
+
+      - name: Package unsigned ipa
+        run: |
+          APP="$(find "$DERIVED/Build/Products" -maxdepth 2 -name 'WebDriverAgentRunner-Runner.app' -print -quit)"
+          echo "APP=$APP"
+          test -n "$APP"
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg/Payload
+          cp -R "$APP" /tmp/pkg/Payload/
+          cd /tmp/pkg && zip -qry "$GITHUB_WORKSPACE/DSHWDA-unsigned.ipa" Payload
+          ls -l "$GITHUB_WORKSPACE/DSHWDA-unsigned.ipa"
+          shasum -a 256 "$GITHUB_WORKSPACE/DSHWDA-unsigned.ipa" | tee "$GITHUB_WORKSPACE/DSHWDA.sha256"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dshwda-unsigned
+          path: |
+            DSHWDA-unsigned.ipa
+            DSHWDA.sha256
+          if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: /tmp/build.log
+          if-no-files-found: ignore
