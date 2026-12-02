@@ -1,4 +1,7 @@
-﻿art.zip
-artout/
-artout
+﻿artifact/
+build-log.txt
+_keys.py
+keys.py
+__pycache__/
+*.ipa
 *.zip
